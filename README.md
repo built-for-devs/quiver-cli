@@ -11,31 +11,39 @@ brew install --cask built-for-devs/tap/quiver
 ```
 
 Or download a binary for macOS, Linux, or Windows from
-[Releases](https://github.com/built-for-devs/quiver-cli/releases), or build from
-source with `go install github.com/built-for-devs/quiver-cli@latest`.
+[Releases](https://github.com/built-for-devs/quiver-cli/releases). Check the
+installation with `quiver --version`. To build a binary named `quiver` from a
+source checkout, use `make build` and run `./quiver`.
 
-## Setup
+## Connect to Quiver Hosted
 
 The CLI reuses workspace API tokens with the `mcp` scope (Settings → API
 tokens). The workspace slug selects the endpoint,
 `https://<workspace>.quivergtm.dev/api/mcp`.
 
 ```sh
-quiver config set workspace tabstack
-pbpaste | quiver auth login --token -   # reads from stdin, stays out of shell history
+quiver config set workspace your-workspace
+quiver auth login --token -            # paste the token into stdin, then press Enter
 quiver auth whoami
+quiver context show
 ```
 
-In CI, skip login and set environment variables instead:
+Replace `your-workspace` with the lowercase slug from your workspace URL. `auth whoami` verifies the connection and shows the effective endpoint. `context show` is a read-only check against your workspace. The token is stored in the CLI config file; don't share or commit it.
+
+### CI or a self-hosted server
+
+In CI, skip `auth login` and inject `QUIVER_TOKEN` from your CI secret store. Set `QUIVER_WORKSPACE` for Quiver Hosted.
+
+To connect to [self-hosted Quiver](https://github.com/built-for-devs/quiver#mcp-server), set `QUIVER_API_URL` to the full URL ending in `/api/mcp` and inject the server's `MCP_AUTH_SECRET` as `QUIVER_TOKEN`. No workspace slug is required. `auth login` only accepts hosted `qvr_` tokens, so use the environment variable for your self-hosted secret. Start with `quiver tools ls` to see which tools the server supports; some dedicated commands require tools available only in Quiver Hosted.
 
 | Variable           | Purpose                                  |
 |--------------------|------------------------------------------|
-| `QUIVER_TOKEN`     | `qvr_` API token                         |
+| `QUIVER_TOKEN`     | Hosted `qvr_` API token or self-hosted MCP bearer secret |
 | `QUIVER_WORKSPACE` | workspace slug                           |
 | `QUIVER_API_URL`   | override the endpoint (e.g. local dev)   |
 | `QUIVER_CONFIG`    | config file path (default `~/.quiver/config`) |
 
-Precedence is flag, then environment, then config file.
+For a given setting, precedence is flag, then environment, then config file. An explicit API URL overrides the derived workspace URL. If the CLI connects to the wrong server, run `quiver config ls` to see each effective setting and where it came from; it masks the token.
 
 ## Commands
 
