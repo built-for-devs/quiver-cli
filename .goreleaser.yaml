@@ -43,36 +43,6 @@ changelog:
     exclude:
       - "^Merge "
 
-# The cask is committed to built-for-devs/homebrew-tap, shared by all Built
-# for Devs tools. GITHUB_TOKEN can't write to another repo, so this needs
-# HOMEBREW_TAP_GITHUB_TOKEN (Contents: read and write on homebrew-tap).
-homebrew_casks:
-  - name: quiver
-    repository:
-      owner: built-for-devs
-      name: homebrew-tap
-      branch: main
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    directory: Casks
-    homepage: https://quivergtm.dev/
-    description: Command-line client for Quiver
-    # Skipped for prereleases, and until the tap token is configured so a
-    # release without it still succeeds.
-    skip_upload: '{{ if or .Prerelease (not (index .Env "HOMEBREW_TAP_GITHUB_TOKEN")) }}true{{ end }}'
-    commit_author:
-      name: github-actions[bot]
-      email: 41898282+github-actions[bot]@users.noreply.github.com
-    commit_msg_template: "Update Homebrew cask to {{ .Tag }} [skip ci]"
-    # Binaries are not notarized; clear the quarantine flag so macOS runs
-    # them. Uses Homebrew's postflight_steps (plain postflight is deprecated).
-    # {{staged_path}} is a Homebrew token, escaped from GoReleaser templating.
-    custom_block: |
-      postflight_steps do
-        on_macos do
-          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ "{{staged_path}}" }}/quiver"]
-        end
-      end
-
 release:
   github:
     owner: built-for-devs
