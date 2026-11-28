@@ -11,8 +11,8 @@ brew install --cask built-for-devs/tap/quiver
 ```
 
 Or download a binary for macOS, Linux, or Windows from
-[Releases](https://github.com/built-for-devs/quiver/releases), or build from
-source with `go install github.com/built-for-devs/quiver@latest`.
+[Releases](https://github.com/built-for-devs/quiver-cli/releases), or build from
+source with `go install github.com/built-for-devs/quiver-cli@latest`.
 
 ## Setup
 
@@ -142,7 +142,7 @@ binary and runs any quiver command, with results in the job summary and
 errors annotated on the affected files.
 
 ```yaml
-- uses: built-for-devs/quiver@v0
+- uses: built-for-devs/quiver-cli@v0
   with:
     args: content push posts
     workspace: your-workspace
@@ -186,7 +186,7 @@ git tag v1.0.0 && git push origin v1.0.0
 
 The release workflow builds archives for macOS, Linux, and Windows (amd64,
 arm64) with GoReleaser, publishes them with checksums, and moves the major
-version tag (`v0` until 1.0, then `v1`) so `built-for-devs/quiver@v0` picks up
+version tag (`v0` until 1.0, then `v1`) so `built-for-devs/quiver-cli@v0` picks up
 the release. It also commits the
 updated Homebrew cask to
 [built-for-devs/homebrew-tap](https://github.com/built-for-devs/homebrew-tap),

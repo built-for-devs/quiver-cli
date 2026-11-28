@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/built-for-devs/quiver/cmd"
+	"github.com/built-for-devs/quiver-cli/cmd"
 )
 
 func main() {

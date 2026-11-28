@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
 )
 
 func TestWriteCommandArgs(t *testing.T) {

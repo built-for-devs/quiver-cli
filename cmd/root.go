@@ -13,10 +13,10 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
-	"github.com/built-for-devs/quiver/internal/client"
-	"github.com/built-for-devs/quiver/internal/config"
-	"github.com/built-for-devs/quiver/internal/output"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/client"
+	"github.com/built-for-devs/quiver-cli/internal/config"
+	"github.com/built-for-devs/quiver-cli/internal/output"
 )
 
 // Version is set at build time via -ldflags "-X .../cmd.Version=...".

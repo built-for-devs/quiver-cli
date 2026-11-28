@@ -1,4 +1,4 @@
-module github.com/built-for-devs/quiver
+module github.com/built-for-devs/quiver-cli
 
 go 1.27.1
 

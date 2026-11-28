@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
-	"github.com/built-for-devs/quiver/internal/client"
-	"github.com/built-for-devs/quiver/internal/config"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/client"
+	"github.com/built-for-devs/quiver-cli/internal/config"
 )
 
 func newAuthCmd() *cobra.Command {

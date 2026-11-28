@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
 )
 
 // toolSpec declares a command that maps 1:1 to an MCP tool call: positional

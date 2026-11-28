@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
-	"github.com/built-for-devs/quiver/internal/config"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/config"
 )
 
 // fakeMCP is a minimal Streamable HTTP MCP server. tools maps a tool name to
