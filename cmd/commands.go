@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
 )
 
 // Commands that map 1:1 to an MCP tool. Argument keys and enums match the

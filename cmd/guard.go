@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
 )
 
 // confirm gates an immediate mutation. With --yes it proceeds. On an

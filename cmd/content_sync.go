@@ -11,10 +11,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
-	"github.com/built-for-devs/quiver/internal/client"
-	"github.com/built-for-devs/quiver/internal/content"
-	"github.com/built-for-devs/quiver/internal/output"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/client"
+	"github.com/built-for-devs/quiver-cli/internal/content"
+	"github.com/built-for-devs/quiver-cli/internal/output"
 )
 
 func newContentPullCmd() *cobra.Command {

@@ -98,7 +98,7 @@ runs:
 
           cd "$RUNNER_TEMP"
           # ${tag[@]+...} keeps bash 3.2 (macOS runners) happy under set -u.
-          gh release download ${tag[@]+"${tag[@]}"} --repo built-for-devs/quiver \
+          gh release download ${tag[@]+"${tag[@]}"} --repo built-for-devs/quiver-cli \
             --pattern "$archive" --pattern checksums.txt --clobber
           grep " ${archive}\$" checksums.txt | shasum -a 256 --check --strict
           tar -xzf "$archive" -C "$bin" quiver

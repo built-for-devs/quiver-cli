@@ -28,7 +28,7 @@ jobs:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
 
       # Keep the major tag (v0, v1, ...) pointing at the latest stable
-      # release, so workflows can use built-for-devs/quiver@v0.
+      # release, so workflows can use built-for-devs/quiver-cli@v0.
       - name: Move major version tag
         if: ${{ !contains(github.ref_name, '-') }}
         run: |

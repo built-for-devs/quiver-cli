@@ -10,8 +10,8 @@ import (
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
-	"github.com/built-for-devs/quiver/internal/output"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/output"
 )
 
 // contextFields are the editable product marketing context fields, as

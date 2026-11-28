@@ -19,7 +19,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/built-for-devs/quiver/cmd.Version={{ .Version }}
+      - -s -w -X github.com/built-for-devs/quiver-cli/cmd.Version={{ .Version }}
 
 archives:
   - id: quiver
@@ -76,5 +76,5 @@ homebrew_casks:
 release:
   github:
     owner: built-for-devs
-    name: quiver
+    name: quiver-cli
   prerelease: auto

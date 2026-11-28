@@ -1,5 +1,5 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-LDFLAGS := -s -w -X github.com/built-for-devs/quiver/cmd.Version=$(VERSION)
+LDFLAGS := -s -w -X github.com/built-for-devs/quiver-cli/cmd.Version=$(VERSION)
 
 .PHONY: build install test lint lint-actions snapshot clean
 

@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/built-for-devs/quiver/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/apperr"
 )
 
 const protocolVersion = "2025-06-18"
