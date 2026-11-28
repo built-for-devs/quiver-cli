@@ -17,7 +17,7 @@ directory on `PATH`, then run `quiver --version`. To try it without changing
 `PATH`, run `./quiver --version` from the extracted directory (PowerShell:
 `.\quiver.exe --version`).
 
-To build from a source checkout, install [Go](https://go.dev/dl/) 1.27.1 or later.
+To build from a source checkout, install [Go](https://go.dev/dl/) 1.27.4 or later.
 Run `make build`, then `./quiver --version` (on Windows without Make, use
 `go build -o quiver.exe .`). Go names the binary installed by `go install`
 `quiver-cli` (`quiver-cli.exe` on Windows), not `quiver`.
