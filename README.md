@@ -145,7 +145,7 @@ quiver content push posts/
 
 ## Output and exit codes
 
-`--json` output is the stable contract. Human output may change between versions. With `--json`, errors are written to stderr as `{"error": {"code": 4, "kind": "not_found", "message": "..."}}`, and stdout stays empty.
+`--json` output is the stable contract. Human output may change between versions. With `--json`, errors are written to stderr as `{"error": {"code": 4, "kind": "not_found", "message": "..."}}`. For most commands stdout stays empty on error. `content check` and `content push` are the exception: they print a result for each file to stdout, then exit non-zero.
 
 | Code | Kind          | Meaning |
 |------|---------------|---------|
