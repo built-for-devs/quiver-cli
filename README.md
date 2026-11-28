@@ -1,60 +1,79 @@
-# quiver
+<h1 align="center">quiver</h1>
 
-Command-line client for [Quiver](https://quivergtm.dev). A thin, deterministic
-wrapper over the same tools the Quiver MCP server exposes: noun-verb
-subcommands, `--json` on everything, and exit codes you can rely on in CI.
+<p align="center">
+  The Quiver command line. Read and change your workspace from a terminal, a script or CI, with stable JSON and exit codes.
+</p>
 
-## Install
+<p align="center">
+  <a href="https://quivergtm.dev">Quiver</a> ·
+  <a href="https://github.com/built-for-devs/quiver-cli/releases">Releases</a> ·
+  <a href="action.yml">GitHub Action</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
 
-```sh
-brew install --cask built-for-devs/tap/quiver
-```
+---
 
-Or download a binary for macOS, Linux, or Windows from
-[Releases](https://github.com/built-for-devs/quiver-cli/releases) for your OS and
-architecture. Extract the archive and move `quiver` (Windows: `quiver.exe`) to a
-directory on `PATH`, then run `quiver --version`. To try it without changing
-`PATH`, run `./quiver --version` from the extracted directory (PowerShell:
-`.\quiver.exe --version`).
+`quiver` is the command-line client for [Quiver](https://quivergtm.dev), the workspace where your positioning, research, content and performance live. It is for marketers and DevRel engineers who script against Quiver, and for CI jobs that keep a git-managed content library in sync with it.
 
-To build from a source checkout, install [Go](https://go.dev/dl/) 1.27.4 or later.
-Run `make build`, then `./quiver --version` (on Windows without Make, use
-`go build -o quiver.exe .`). Go names the binary installed by `go install`
-`quiver-cli` (`quiver-cli.exe` on Windows), not `quiver`.
+Each command calls one tool that the Quiver MCP server exposes, so the CLI and the server agree on what a change does. Four rules hold:
 
-## Connect to Quiver Hosted
+- **One command, one tool.** Most commands call a single Quiver MCP tool. The `content` commands also read and write local markdown files.
+- **Guarded actions refuse to run unattended.** Permanent deletes, immediate context changes, takedowns and model-spending actions prompt on a terminal. Without a terminal, or with `--json`, they refuse unless you pass `--yes`.
+- **Context changes are proposals.** `quiver context propose` sends a complete new value for review in the Quiver UI. Nothing applies until a person approves it.
+- **The CLI cannot publish.** New content is created as a draft. Publishing happens in the Quiver UI.
 
-The CLI reuses workspace API tokens with the `mcp` scope (Settings → API
-tokens). The workspace slug selects the endpoint,
-`https://<workspace>.quivergtm.dev/api/mcp`.
+## Quick start
 
-```sh
-quiver config set workspace your-workspace
-quiver auth login --token -            # reads the token from stdin
-quiver auth whoami
-quiver context show
-```
+1. **Install.** Build from a source checkout with Go 1.27.4 or later:
 
-Replace `your-workspace` with the lowercase slug from your workspace URL. At login, paste the token and press Enter. This keeps it out of shell history, but the terminal echoes the paste on screen. To avoid showing the token, pipe it from your secret manager or, on macOS, run `pbpaste | quiver auth login --token -` after copying it. The token is stored in the CLI config file; don't share or commit it.
+   ```sh
+   make build
+   ./quiver --version
+   ```
 
-`auth whoami` verifies the connection and shows the effective endpoint. `context show` is a read-only check against your workspace.
+   Or download the archive for your OS and architecture from [Releases](https://github.com/built-for-devs/quiver-cli/releases), extract it, and move `quiver` (Windows: `quiver.exe`) onto your `PATH`. Archives are published for macOS, Linux and Windows on amd64 and arm64, with `checksums.txt`.
 
-### CI or a self-hosted server
+2. **Create a token.** In Quiver, go to Settings → API tokens and create a token with the `mcp` scope.
 
-In CI, skip `auth login` and inject `QUIVER_TOKEN` from your CI secret store. Set `QUIVER_WORKSPACE` for Quiver Hosted.
+3. **Connect to your workspace.**
 
-To connect to [self-hosted Quiver](https://github.com/built-for-devs/quiver#mcp-server), set `QUIVER_API_URL` to the full URL ending in `/api/mcp` and inject the server's `MCP_AUTH_SECRET` as `QUIVER_TOKEN`. No workspace slug is required. `auth login` only accepts hosted `qvr_` tokens, so use the environment variable for your self-hosted secret. Start with `quiver tools ls` to see which tools the server supports; some dedicated commands require tools available only in Quiver Hosted.
+   ```sh
+   quiver config set workspace your-workspace
+   quiver auth login --token -            # reads the token from stdin
+   quiver auth whoami
+   quiver context show
+   ```
 
-On a self-hosted `401 Unauthorized`, ignore the CLI's generic suggestion to run `quiver auth login`. Check that `QUIVER_API_URL` points to your deployment's `/api/mcp` and that `QUIVER_TOKEN` matches its `MCP_AUTH_SECRET`.
+   Replace `your-workspace` with the lowercase slug from your workspace URL. At the prompt, paste the token and press Enter. The paste is echoed on screen, so to keep the token off the screen, pipe it from your secret manager, or on macOS run `pbpaste | quiver auth login --token -` after copying the token. The token is stored in the config file. Do not share or commit that file.
 
-| Variable           | Purpose                                  |
-|--------------------|------------------------------------------|
-| `QUIVER_TOKEN`     | Hosted `qvr_` API token or self-hosted MCP bearer secret |
-| `QUIVER_WORKSPACE` | workspace slug                           |
-| `QUIVER_API_URL`   | override the endpoint (e.g. local dev)   |
-| `QUIVER_CONFIG`    | config file path (default `~/.quiver/config`) |
+`auth whoami` verifies the connection and shows the effective endpoint. `context show` is a read-only check of the workspace.
 
-For a given setting, precedence is flag, then environment, then config file. An explicit API URL overrides the derived workspace URL. If the CLI connects to the wrong server, run `quiver config ls` to see each effective setting and where it came from; it masks the token.
+## Connecting
+
+### Hosted workspaces
+
+The CLI reuses workspace API tokens that have the `mcp` scope. The workspace slug selects the endpoint, `https://<workspace>.quivergtm.dev/api/mcp`. `auth login` accepts only hosted `qvr_` tokens.
+
+### CI
+
+In CI, skip `auth login` and set `QUIVER_TOKEN` and `QUIVER_WORKSPACE` from your CI secret store.
+
+### Self-hosted Quiver
+
+For a [self-hosted Quiver](https://github.com/built-for-devs/quiver#mcp-server), set `QUIVER_API_URL` to the full URL ending in `/api/mcp`, and set `QUIVER_TOKEN` to the server's `MCP_AUTH_SECRET`. No workspace slug is needed. Because `auth login` accepts only hosted tokens, use the environment variables for a self-hosted secret. Start with `quiver tools ls` to see which tools your server supports. Some dedicated commands need tools that only Quiver Hosted exposes.
+
+On a self-hosted `401 Unauthorized`, ignore the CLI's suggestion to run `quiver auth login`. Check that `QUIVER_API_URL` points to your deployment's `/api/mcp`, and that `QUIVER_TOKEN` matches its `MCP_AUTH_SECRET`.
+
+### Settings
+
+| Variable | Purpose |
+|---|---|
+| `QUIVER_TOKEN` | Hosted `qvr_` API token, or the self-hosted MCP bearer secret |
+| `QUIVER_WORKSPACE` | Workspace slug |
+| `QUIVER_API_URL` | Endpoint override, for example a local dev server |
+| `QUIVER_CONFIG` | Config file path (default `~/.quiver/config`) |
+
+For each setting, precedence is flag, then environment variable, then config file. An explicit API URL overrides the one derived from the workspace slug. If the CLI reaches the wrong server, run `quiver config ls`. It shows each effective setting, where it came from, and masks the token.
 
 ## Commands
 
@@ -68,25 +87,22 @@ quiver content    ls | calendar | get | metrics | log-metrics | distribute | arc
 quiver research   ls | get | add | update | delete | quotes | linear <entry-id>
                   quote update | quote delete
 quiver perf       log | ls | queue | proposals | proposal <id> --approve|--reject
-quiver task       ls | add | update | done <id>
+quiver task       ls | add | update | done <id>           (hosted workspaces only)
 quiver session    ls | get | delete
 quiver competitor ls | get | intel | add | update | remove | scan | cadence <off|monthly|weekly>
 quiver tools      ls | describe <tool> | call <tool>
+quiver auth       login | logout | whoami
+quiver config     ls | get | set | path
+quiver completion bash | fish | powershell | zsh
 ```
 
-`quiver <command> --help` shows flags and examples. `quiver tools call` reaches
-any tool without a dedicated command.
+`quiver <command> --help` shows the flags and examples for each command. `quiver tools call` reaches any tool that has no dedicated command.
 
-Arguments that name a record accept an ID or a name: `quiver campaign get
-"Q3 launch"` and `--campaign "Q3 launch"` work as well as UUIDs. Enum flags
-(`--status`, `--type`, `--channel`, ...) are checked locally and tab-complete
-once shell completion is installed (`quiver completion --help`).
+Arguments that name a record accept an ID or a name, so `quiver campaign get "Q3 launch"` and `--campaign "Q3 launch"` work as well as UUIDs. Enum flags such as `--status`, `--type` and `--channel` are checked locally. They tab-complete once shell completion is installed (`quiver completion --help`).
 
 ## Editing context
 
-Context changes are made one field at a time and replace the whole field.
-Export the field, edit it, and propose the complete new value for review in
-the Quiver UI:
+Context changes are made one field at a time, and each replaces the whole field. Export the field, edit it, and propose the complete new value for review in the Quiver UI:
 
 ```sh
 quiver context show --field messagingPillars > pillars.yaml   # lists and objects as YAML
@@ -94,12 +110,11 @@ $EDITOR pillars.yaml
 quiver context propose messagingPillars -f pillars.yaml -r "Acme call feedback"
 ```
 
-Text fields (e.g. `positioningStatement`) are exported and proposed as plain text.
+Text fields, such as `positioningStatement`, are exported and proposed as plain text. `--rationale` is required, and `--source` records what prompted the change.
 
 ## Content as files
 
-`pull` writes content as markdown with SEO and Open Graph metadata in YAML
-frontmatter. `push` syncs edits back. Quiver stays the source of truth.
+`content pull` writes content as markdown, with SEO and Open Graph metadata in YAML frontmatter. `content push` syncs edits back. Quiver stays the source of truth.
 
 ```sh
 quiver content pull --all --dir posts
@@ -110,55 +125,42 @@ quiver content push posts/
 ```
 
 - Keys are written in a fixed order, so repeated pulls produce identical files.
-- The `quiver:` block records server state at pull time. Don't edit it.
-- `push` sends only changed fields and skips unchanged files, so it is safe to
-  run on every merge.
-- If an item changed on the server since you pulled it, `push` stops with exit
-  code 7. Pull again, or pass `--force` to overwrite.
-- Files remember the piece they were pulled from (`quiver.id`), so push always
-  updates that piece. Slugs can't be renamed from the CLI.
-- Removing a field in the file clears it on the server.
-- New slugs are created as drafts. The CLI cannot publish; that happens in the
-  Quiver UI.
+- The `quiver:` block records the server state at pull time. Do not edit it.
+- `push` sends only changed fields and skips unchanged files, so it is safe to run on every merge.
+- If an item changed on the server since you pulled it, `push` stops with exit code 7. Pull again, or pass `--force` to overwrite.
+- A file remembers the piece it came from (`quiver.id`), so `push` always updates that piece. Slugs cannot be renamed from the CLI.
+- Removing a field from a file clears it on the server.
+- New slugs are created as drafts.
+
+`content check` runs without a token, so it works in pull request checks.
 
 ## Guardrails
 
-`context propose` is the default way to change workspace context.
+`context propose` is the default way to change workspace context. These commands prompt on a terminal, and refuse to run without `--yes` when there is no terminal or when `--json` is set:
 
-These commands prompt on a terminal and refuse to run in scripts without
-`--yes`:
-
-- Changing the context immediately: `context apply`, `context restore`,
-  `perf proposal --approve`
-- Permanent deletes: `campaign delete`, `artifact delete`, `content delete`,
-  `research delete`, `research quote delete`, `session delete`,
-  `competitor remove`
-- Taking content off the public site: `content archive`
-- Spending model tokens: `competitor scan`, and `competitor cadence` with any
-  value other than `off`
+- Changing context immediately: `context apply`, `context restore`, `perf proposal --approve`.
+- Permanent deletes: `campaign delete`, `artifact delete`, `content delete`, `research delete`, `research quote delete`, `session delete`, `competitor remove`.
+- Taking content off the public site: `content archive`.
+- Spending model tokens: `competitor scan`, and `competitor cadence` with any value other than `off`.
 
 ## Output and exit codes
 
-`--json` output is the stable contract; human output may change. With
-`--json`, errors are written to stderr as
-`{"error": {"code": 4, "kind": "not_found", "message": "..."}}`.
+`--json` output is the stable contract. Human output may change between versions. With `--json`, errors are written to stderr as `{"error": {"code": 4, "kind": "not_found", "message": "..."}}`, and stdout stays empty.
 
-| Code | Kind          | Meaning                                         |
-|------|---------------|-------------------------------------------------|
-| 0    | ok            | success                                         |
-| 1    | error         | unexpected failure                              |
-| 2    | usage         | bad flags or arguments, missing config, refused guarded action |
-| 3    | auth          | missing, invalid, or under-scoped token         |
-| 4    | not_found     | resource does not exist                         |
-| 5    | validation    | server rejected input, or `content check` failed |
-| 6    | unavailable   | network error, timeout, or server 5xx           |
-| 7    | conflict      | remote changed since the local copy was pulled  |
+| Code | Kind          | Meaning |
+|------|---------------|---------|
+| 0    | ok            | success |
+| 1    | error         | unexpected failure |
+| 2    | usage         | bad flags or arguments, missing config, or a refused guarded action |
+| 3    | auth          | missing, invalid, or under-scoped token |
+| 4    | not_found     | the resource does not exist |
+| 5    | validation    | the server rejected the input, or `content check` failed |
+| 6    | unavailable   | network error, timeout, or server 5xx |
+| 7    | conflict      | the remote changed since the local copy was pulled |
 
-## GitHub Actions
+## GitHub Action
 
-This repo is also a GitHub Action. It installs a checksum-verified release
-binary and runs any quiver command, with results in the job summary and
-errors annotated on the affected files.
+This repo is also a GitHub Action. It installs a checksum-verified release binary, runs any `quiver` command, shows the results in the job summary, and annotates errors on the affected files. It runs on Linux and macOS runners. It does not support Windows runners.
 
 ```yaml
 - uses: built-for-devs/quiver-cli@v0
@@ -169,31 +171,22 @@ errors annotated on the affected files.
     commit-state: "true"
 ```
 
-| Input            | Default   | Description |
-|------------------|-----------|-------------|
-| `args`           | required  | quiver arguments; `--json` is added |
-| `workspace`      |           | workspace slug |
-| `token`          |           | API token with the `mcp` scope (from a secret) |
-| `api-url`        |           | override the endpoint |
-| `version`        | `latest`  | release tag, `latest`, or `source` to build from the action checkout |
-| `fail-on-error`  | `true`    | fail the step on a non-zero exit; `"false"` to branch on `exit-code` instead |
-| `commit-state`   | `false`   | commit files the command modified back to the branch |
-| `commit-message` | `Sync Quiver state [skip ci]` | message for that commit |
+| Input | Default | Description |
+|-------|---------|-------------|
+| `args` | required | quiver arguments. `--json` is added automatically. |
+| `workspace` | | Workspace slug. |
+| `token` | | API token with the `mcp` scope. Pass it from a secret. Not needed for offline commands such as `content check`. |
+| `api-url` | | Endpoint override. |
+| `version` | `latest` | Release tag, `latest`, or `source` to build from the action's own checkout (needs Go), for testing unreleased changes. |
+| `fail-on-error` | `true` | Fail the step on a non-zero exit. Set `"false"` to branch on `exit-code` instead. |
+| `commit-state` | `false` | Commit files the command modified back to the current branch. |
+| `commit-message` | `Sync Quiver state [skip ci]` | Message for that commit. |
 
-Outputs: `exit-code`, `json` (path to the `--json` output), `committed`.
-The exit code is also exported as `QUIVER_EXIT_CODE` for later steps. To act
-on a specific code (e.g. 7 for a conflict) without failing the job, set
-`fail-on-error: "false"` and branch on `exit-code`.
+Outputs: `exit-code`, `json` (path to the `--json` output) and `committed`. The exit code is also exported as `QUIVER_EXIT_CODE` for later steps. To act on a specific code, such as 7 for a conflict, without failing the job, set `fail-on-error: "false"` and branch on `exit-code`.
 
-[`examples/quiver-content.yml`](examples/quiver-content.yml) is a complete
-workflow for a content repo: pull requests run `content check` and a
-`push --dry-run` preview; merges to `main` run `content push`.
+[`examples/quiver-content.yml`](examples/quiver-content.yml) is a complete workflow for a content repo. Pull requests run `content check` and a `push --dry-run` preview. Merges to `main` run `content push`.
 
-Use `commit-state: "true"` on the push job. `push` records each post's new
-server version in its file; without committing that back, the next merge of
-the same post fails with a false conflict. The push job needs
-`permissions: contents: write`, and branch protection must allow
-`github-actions[bot]` to push.
+Use `commit-state: "true"` on the push job. `push` records each post's new server version in its file. Without committing that back, the next merge of the same post fails with a false conflict. The push job needs `permissions: contents: write`, and branch protection must allow `github-actions[bot]` to push.
 
 ## Releasing
 
@@ -203,37 +196,46 @@ Tag a version and push the tag:
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-The release workflow builds archives for macOS, Linux, and Windows (amd64,
-arm64) with GoReleaser, publishes them with checksums, and moves the major
-version tag (`v0` until 1.0, then `v1`) so `built-for-devs/quiver-cli@v0` picks up
-the release. It also commits the
-updated Homebrew cask to
-[built-for-devs/homebrew-tap](https://github.com/built-for-devs/homebrew-tap),
-using the `HOMEBREW_TAP_GITHUB_TOKEN` secret; without the secret the cask step
-is skipped. Tags with a suffix (`v0.2.0-rc.1`) are marked as prereleases and don't
-move the major tag or the cask.
+The release workflow builds the archives with GoReleaser, publishes them with `checksums.txt`, and moves the major tag (`v0` until 1.0, then `v1`) to the latest stable release, so `built-for-devs/quiver-cli@v0` picks up the release. Tags with a suffix, such as `v0.2.0-rc.1`, are marked as prereleases and do not move the major tag.
 
-`make snapshot` builds the same archives locally into `dist/`.
+`make snapshot` builds the same archives locally into `dist/`. It needs [GoReleaser](https://goreleaser.com/).
 
 ## Development
 
+Requires Go 1.27.4 or later (see `go.mod`).
+
 ```sh
 make test
-make lint           # gofmt + go vet
-make lint-actions   # actionlint on workflows
-make build
+make lint           # gofmt and go vet
+make lint-actions   # actionlint over the workflows and examples
+make build          # writes ./quiver
 ```
 
-Tool argument keys and enums live in `cmd/commands.go` (and the content field
-table in `internal/content/doc.go`). Tests check them against a snapshot of
-the live schemas in `cmd/testdata/tools.json`, and the test server rejects
-calls the real server would reject. When the server's tools change, refresh
-the snapshot and fix whatever fails:
+Tool argument keys and enums live in `cmd/commands.go`, and the content field table lives in `internal/content/doc.go`. Tests check them against a snapshot of the live tool schemas in `cmd/testdata/tools.json`. The test server rejects calls that the real server would reject. When the server's tools change, refresh the snapshot and fix whatever fails:
 
 ```sh
 quiver tools ls --json | jq '[.[] | {name, inputSchema}] | sort_by(.name)' > cmd/testdata/tools.json
 make test
 ```
+
+```
+cmd/              commands, flags, guards, and the root command
+internal/client/  MCP client
+internal/config/  settings, precedence and the config file
+internal/content/ markdown content: frontmatter, checks, pull and push
+internal/apperr/  exit codes and typed errors
+internal/output/  human and JSON output
+action.yml        the composite GitHub Action
+examples/         a sample content repo workflow
+```
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
+## Security
+
+Report security issues privately. See [SECURITY.md](SECURITY.md).
 
 ## License
 
