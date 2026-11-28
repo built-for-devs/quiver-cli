@@ -1,0 +1,30 @@
+name: Bug
+description: The CLI or the GitHub Action did the wrong thing.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: quiver version
+      placeholder: "quiver --version output"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it ran
+      options: [Local terminal, CI (GitHub Action), CI (other), Self-hosted Quiver]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: The command, its output (use --json where you can) and the exit code (remove tokens and workspace data first)
+    validations:
+      required: false
