@@ -45,7 +45,11 @@ In CI, skip login and set QUIVER_TOKEN instead.`,
 			in := cmd.InOrStdin()
 			terminal := isTerminal(in)
 			if token == "-" || (token == "" && !terminal) {
-				line, err := readLoginToken(in, cmd.ErrOrStderr(), terminal)
+				prompt := cmd.ErrOrStderr()
+				if g.json {
+					prompt = io.Discard
+				}
+				line, err := readLoginToken(in, prompt, terminal)
 				if err != nil && line == "" {
 					return apperr.Usage("read token from stdin: %v", err)
 				}
