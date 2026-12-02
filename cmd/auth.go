@@ -4,9 +4,12 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/built-for-devs/quiver-cli/internal/apperr"
 	"github.com/built-for-devs/quiver-cli/internal/client"
@@ -30,14 +33,17 @@ func newAuthLoginCmd() *cobra.Command {
 		Short: "Store an API token in the config file",
 		Long: `Store a qvr_ token (with the mcp scope) in ~/.quiver/config.
 
-Pass --token - to read the token from stdin and keep it out of shell history:
+Pass --token - to read the token from stdin and keep it out of shell history.
+When stdin is a terminal, the token is not echoed. You can also pipe it in:
   pbpaste | quiver auth login --token -
 
 In CI, skip login and set QUIVER_TOKEN instead.`,
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if token == "-" || (token == "" && !isTerminal(cmd.InOrStdin())) {
-				line, err := bufio.NewReader(cmd.InOrStdin()).ReadString('\n')
+			in := cmd.InOrStdin()
+			terminal := isTerminal(in)
+			if token == "-" || (token == "" && !terminal) {
+				line, err := readLoginToken(in, cmd.ErrOrStderr(), terminal)
 				if err != nil && line == "" {
 					return apperr.Usage("read token from stdin: %v", err)
 				}
@@ -87,6 +93,16 @@ In CI, skip login and set QUIVER_TOKEN instead.`,
 	cmd.Flags().StringVar(&token, "token", "", "qvr_ API token, or - to read from stdin")
 	cmd.Flags().BoolVar(&noVerify, "no-verify", false, "save without contacting the server")
 	return cmd
+}
+
+func readLoginToken(in io.Reader, prompt io.Writer, terminal bool) (string, error) {
+	if !terminal {
+		return bufio.NewReader(in).ReadString('\n')
+	}
+	fmt.Fprint(prompt, "API token: ")
+	token, err := term.ReadPassword(int(in.(*os.File).Fd()))
+	fmt.Fprintln(prompt)
+	return string(token), err
 }
 
 func newAuthLogoutCmd() *cobra.Command {

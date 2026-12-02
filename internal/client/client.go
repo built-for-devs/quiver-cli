@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/built-for-devs/quiver-cli/internal/apperr"
+	"github.com/built-for-devs/quiver-cli/internal/config"
 )
 
 const protocolVersion = "2025-06-18"
@@ -351,7 +352,7 @@ func statusErr(res *http.Response) error {
 	}
 	switch {
 	case res.StatusCode == http.StatusUnauthorized:
-		return apperr.Auth("%s (check your token: quiver auth login)", msg)
+		return apperr.Auth("%s (check %s or, for Quiver Hosted, run `quiver auth login`)", msg, config.EnvToken)
 	case res.StatusCode == http.StatusForbidden:
 		return apperr.Auth("%s (token may be missing the mcp scope)", msg)
 	case res.StatusCode == http.StatusNotFound:
