@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
@@ -99,8 +101,27 @@ func readLoginToken(in io.Reader, prompt io.Writer, terminal bool) (string, erro
 	if !terminal {
 		return bufio.NewReader(in).ReadString('\n')
 	}
+	fd := int(in.(*os.File).Fd())
+	state, err := term.GetState(fd)
+	if err != nil {
+		return "", err
+	}
+	signals := make(chan os.Signal, 1)
+	done := make(chan struct{})
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer close(done)
+	defer signal.Stop(signals)
+	go func() {
+		select {
+		case sig := <-signals:
+			_ = term.Restore(fd, state)
+			os.Exit(128 + int(sig.(syscall.Signal)))
+		case <-done:
+		}
+	}()
+
 	fmt.Fprint(prompt, "API token: ")
-	token, err := term.ReadPassword(int(in.(*os.File).Fd()))
+	token, err := term.ReadPassword(fd)
 	fmt.Fprintln(prompt)
 	return string(token), err
 }
