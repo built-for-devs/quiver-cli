@@ -124,10 +124,27 @@ type settings struct {
 	workspace config.Setting
 }
 
+// loadSettings resolves effective settings and rejects an invalid workspace
+// slug. Every command that talks to the server goes through it.
 func loadSettings() (*settings, error) {
-	cfg, err := config.Load()
+	s, err := loadSettingsUnchecked()
 	if err != nil {
-		return nil, apperr.Wrap(apperr.CodeUsage, err, "")
+		return nil, err
+	}
+	if ws := s.workspace.Value; ws != "" && !config.ValidWorkspace(ws) {
+		return nil, invalidWorkspaceErr(ws)
+	}
+	return s, nil
+}
+
+// loadSettingsUnchecked resolves effective settings without validating the
+// workspace slug. The config commands use it so they can show and repair a
+// bad stored value instead of failing on it. An invalid slug never derives an
+// API URL.
+func loadSettingsUnchecked() (*settings, error) {
+	cfg, err := loadConfigFile()
+	if err != nil {
+		return nil, err
 	}
 	s := &settings{
 		cfg:       cfg,
@@ -135,17 +152,26 @@ func loadSettings() (*settings, error) {
 		apiURL:    config.Resolve(g.apiURL, config.EnvAPIURL, cfg.APIURL),
 		workspace: config.Resolve(g.workspace, config.EnvWorkspace, cfg.Workspace),
 	}
-	if ws := s.workspace.Value; ws != "" {
-		if !config.ValidWorkspace(ws) {
-			return nil, apperr.Usage("invalid workspace %q: use the lowercase slug from your Quiver URL", ws)
-		}
-		// Workspace is scoped by subdomain, so it determines the endpoint
-		// unless an explicit API URL overrides it (e.g. local dev).
-		if s.apiURL.Value == "" {
-			s.apiURL = config.Setting{Value: config.WorkspaceURL(ws), Source: config.SourceWorkspace}
-		}
+	// Workspace is scoped by subdomain, so it determines the endpoint
+	// unless an explicit API URL overrides it (e.g. local dev).
+	if ws := s.workspace.Value; ws != "" && config.ValidWorkspace(ws) && s.apiURL.Value == "" {
+		s.apiURL = config.Setting{Value: config.WorkspaceURL(ws), Source: config.SourceWorkspace}
 	}
 	return s, nil
+}
+
+// loadConfigFile reads the config file, mapping read and parse errors to the
+// usage exit code.
+func loadConfigFile() (*config.Config, error) {
+	cfg, err := config.Load()
+	if err != nil {
+		return nil, apperr.Wrap(apperr.CodeUsage, err, "")
+	}
+	return cfg, nil
+}
+
+func invalidWorkspaceErr(ws string) error {
+	return apperr.Usage("invalid workspace %q: use the lowercase slug from your Quiver URL", ws)
 }
 
 func newClient(s *settings) (*client.Client, error) {

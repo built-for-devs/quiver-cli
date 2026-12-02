@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -317,5 +318,81 @@ func TestToolsList(t *testing.T) {
 	out, stderr, code := run(t, env, "tools", "ls")
 	if code != 0 || !strings.Contains(out, "list_campaigns") {
 		t.Fatalf("code=%d out=%s stderr=%s", code, out, stderr)
+	}
+}
+
+// badSlugConfig writes a config file holding an invalid workspace slug, as an
+// older CLI could save, and returns env pointing the CLI at it.
+func badSlugConfig(t *testing.T) (string, map[string]string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "config")
+	if err := os.WriteFile(path, []byte(`{"token":"qvr_good","workspace":"Acme_Co"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path, map[string]string{config.EnvConfig: path}
+}
+
+func TestConfigSetRejectsInvalidWorkspace(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	env := map[string]string{config.EnvConfig: path}
+	_, stderr, code := run(t, env, "config", "set", "workspace", "Acme_Co")
+	if code != apperr.CodeUsage || !strings.Contains(stderr, `invalid workspace "Acme_Co"`) {
+		t.Fatalf("code=%d stderr=%s", code, stderr)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("config file written for an invalid slug: err=%v", err)
+	}
+	if _, stderr, code := run(t, env, "config", "set", "workspace", ""); code != 0 {
+		t.Fatalf("clearing workspace: code=%d stderr=%s", code, stderr)
+	}
+}
+
+func TestConfigSetInvalidWorkspaceKeepsExistingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	env := map[string]string{config.EnvConfig: path}
+	if _, stderr, code := run(t, env, "config", "set", "workspace", "acme"); code != 0 {
+		t.Fatalf("code=%d stderr=%s", code, stderr)
+	}
+	before, _ := os.ReadFile(path)
+	if _, _, code := run(t, env, "config", "set", "workspace", "Acme_Co"); code != apperr.CodeUsage {
+		t.Fatalf("code=%d want %d", code, apperr.CodeUsage)
+	}
+	if after, _ := os.ReadFile(path); !bytes.Equal(before, after) {
+		t.Fatalf("config changed:\nbefore=%s\nafter=%s", before, after)
+	}
+}
+
+func TestConfigCommandsWorkWithInvalidSavedWorkspace(t *testing.T) {
+	path, env := badSlugConfig(t)
+
+	out, stderr, code := run(t, env, "config", "ls")
+	if code != 0 || !strings.Contains(out, "Acme_Co") {
+		t.Fatalf("config ls: code=%d out=%s stderr=%s", code, out, stderr)
+	}
+	out, stderr, code = run(t, env, "config", "get", "workspace")
+	if code != 0 || strings.TrimSpace(out) != "Acme_Co" {
+		t.Fatalf("config get: code=%d out=%s stderr=%s", code, out, stderr)
+	}
+	if _, stderr, code := run(t, env, "config", "set", "workspace", "acme"); code != 0 {
+		t.Fatalf("config set: code=%d stderr=%s", code, stderr)
+	}
+	cfg := map[string]string{}
+	b, _ := os.ReadFile(path)
+	if err := json.Unmarshal(b, &cfg); err != nil || cfg["workspace"] != "acme" || cfg["token"] != "qvr_good" {
+		t.Fatalf("config after repair=%s err=%v", b, err)
+	}
+	out, stderr, code = run(t, env, "config", "get", "api_url")
+	if code != 0 || !strings.Contains(out, "https://acme.quivergtm.dev/api/mcp") {
+		t.Fatalf("config get api_url after repair: code=%d out=%s stderr=%s", code, out, stderr)
+	}
+}
+
+func TestOtherCommandsRejectInvalidSavedWorkspace(t *testing.T) {
+	_, env := badSlugConfig(t)
+	for _, args := range [][]string{{"dashboard"}, {"campaign", "ls"}, {"auth", "whoami"}} {
+		_, stderr, code := run(t, env, args...)
+		if code != apperr.CodeUsage || !strings.Contains(stderr, `invalid workspace "Acme_Co"`) {
+			t.Errorf("%v: code=%d stderr=%s", args, code, stderr)
+		}
 	}
 }

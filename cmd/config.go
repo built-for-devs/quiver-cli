@@ -37,15 +37,21 @@ func newConfigSetCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			s, err := loadSettings()
+			key, value := args[0], args[1]
+			if key == "workspace" && value != "" && !config.ValidWorkspace(value) {
+				return invalidWorkspaceErr(value)
+			}
+			// Load the file directly, not via loadSettings, so a bad stored
+			// workspace can be overwritten.
+			cfg, err := loadConfigFile()
 			if err != nil {
 				return err
 			}
-			*field(s.cfg) = args[1]
-			if err := s.cfg.Save(); err != nil {
+			*field(cfg) = value
+			if err := cfg.Save(); err != nil {
 				return err
 			}
-			return emit(cmd.OutOrStdout(), map[string]any{args[0]: args[1]}, fmt.Sprintf("%s = %s", args[0], args[1]))
+			return emit(cmd.OutOrStdout(), map[string]any{key: value}, fmt.Sprintf("%s = %s", key, value))
 		},
 	}
 }
@@ -59,7 +65,7 @@ func newConfigGetCmd() *cobra.Command {
 			if _, err := settableKey(args[0]); err != nil {
 				return err
 			}
-			s, err := loadSettings()
+			s, err := loadSettingsUnchecked()
 			if err != nil {
 				return err
 			}
@@ -76,7 +82,7 @@ func newConfigListCmd() *cobra.Command {
 		Short:   "Show all effective settings and where they come from",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			s, err := loadSettings()
+			s, err := loadSettingsUnchecked()
 			if err != nil {
 				return err
 			}
