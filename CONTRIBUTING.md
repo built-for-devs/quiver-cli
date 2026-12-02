@@ -5,23 +5,49 @@ Thanks for helping. The CLI is a thin client over Quiver's MCP tools, so most of
 ## Ground rules
 
 - **Stable output and exit codes.** `--json` output and the exit codes in `internal/apperr/apperr.go` are a public contract that scripts and CI depend on. Do not renumber a code, and do not rename a JSON field. Add new ones instead.
-- **Guards stay on.** A command that deletes, changes context immediately, archives published content or spends model tokens must keep its `--yes` guard. Do not let a guarded action run without a terminal or `--json` unless `--yes` is passed.
+- **Guards stay on.** A dedicated command that deletes, changes context immediately, archives published content or spends model tokens must keep its `--yes` guard. Require `--yes` when stdin is not a terminal or when `--json` is set.
 - **No secrets in output.** Tokens are masked in `config ls`, and never printed in errors or logs.
-- **Tool schemas are checked.** Argument keys and enums are tested against `cmd/testdata/tools.json`. When the server's tools change, refresh that snapshot as described in the README.
+- **Tool schemas are checked.** Argument keys and enums are tested against `cmd/testdata/tools.json`. Refresh the snapshot when the server's tools change.
 
 ## Setup
 
-Requires Go 1.27.4 or later.
+Clone the repository. Install the Go version specified in [`go.mod`](go.mod) or later, and Make to run the following targets:
 
 ```sh
+git clone https://github.com/built-for-devs/quiver-cli.git
+cd quiver-cli
 make test
 make lint           # gofmt and go vet
-make build
+make build          # writes ./quiver
 ```
 
-Run `make lint-actions` as well if you change a workflow or `action.yml`. It runs actionlint.
+Run `make lint-actions` if you change a workflow. It runs actionlint on `.github/workflows/*.yml` and `examples/*.yml`, not on `action.yml`. The CI action job exercises the composite action from source on Linux and macOS.
 
-Tests do not call a live Quiver server. They use a test server that rejects calls the real server would reject.
+Go tests do not need a Quiver account or token. MCP integration tests use local test servers.
+
+## Package layout
+
+```
+cmd/              commands, flags, guards, and the root command
+internal/client/  MCP client
+internal/config/  settings, precedence and the config file
+internal/content/ markdown content: frontmatter, checks, pull and push
+internal/apperr/  exit codes and typed errors
+internal/output/  human and JSON output
+action.yml        the composite GitHub Action
+examples/         a sample content repo workflow
+```
+
+## Updating tool schemas
+
+Dedicated tool mappings live in [`cmd/commands.go`](cmd/commands.go) and the content field mapping lives in [`internal/content/doc.go`](internal/content/doc.go). To refresh the schema snapshot, build the CLI, [connect it to Quiver Hosted](README.md#quick-start), and use `jq` to generate and review a candidate before replacing the fixture:
+
+```sh
+./quiver tools ls --json > tools-live.json &&
+  jq '[.[] | {name, inputSchema}] | sort_by(.name)' tools-live.json > tools-candidate.json
+```
+
+Review the candidate against `cmd/testdata/tools.json`, then replace the fixture, remove the temporary JSON files, and run `make test`.
 
 ## Making a change
 
@@ -34,6 +60,12 @@ Tests do not call a live Quiver server. They use a test server that rejects call
 ## Pull requests
 
 Fill in the pull request template. Say what changed and which checks you ran. Note any change to output, exit codes, guards or the action's inputs.
+
+## Releasing (maintainers)
+
+Push a version tag to trigger the [release workflow](.github/workflows/release.yml). GoReleaser publishes the archives and `checksums.txt`. Stable releases also move the matching major tag (for example, `v0`) that consumers can use as their GitHub Action ref. Prerelease tags such as `v0.2.0-rc.1` do not move that ref.
+
+With [GoReleaser](https://goreleaser.com/) installed, run `make snapshot` to build release archives into `dist/` without publishing.
 
 ## Security
 

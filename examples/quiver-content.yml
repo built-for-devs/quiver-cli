@@ -6,8 +6,9 @@
 #   2. Add a QUIVER_TOKEN repository secret: a Quiver API token with the mcp
 #      scope (Quiver: Settings > API tokens).
 #
-# Pull requests: validate SEO/OG metadata and preview what would change.
-# Merges to main: push changed files to Quiver. New posts are created as
+# Pull requests: validate SEO/OG metadata; preview changes on same-repository
+# pull requests only. Enable the token-backed preview only for code you trust.
+# Pushes to main: sync changed files to Quiver. New posts are created as
 # drafts; publishing still happens in the Quiver UI.
 name: Quiver content
 
@@ -50,7 +51,7 @@ jobs:
   push:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    # One sync at a time; queued runs wait instead of racing.
+    # One sync at a time; do not interrupt a push already in progress.
     concurrency:
       group: quiver-content-push
       cancel-in-progress: false

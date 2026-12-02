@@ -135,8 +135,9 @@ alone, so push is safe to run repeatedly.
 New slugs are created with save_content, which always creates a draft.
 Publishing only happens from the Quiver UI.
 
-If the item changed on the server since it was pulled, push stops with exit
-code 7 (conflict). Pull again to merge, or pass --force to overwrite.`,
+If local edits conflict with newer server state, that file fails with code 7
+while other files are still processed. Pull again to merge, or pass --force
+to overwrite.`,
 		Example: `  quiver content push posts/launch-post.md
   quiver content push posts/ --dry-run`,
 		Args: func(_ *cobra.Command, args []string) error {
@@ -324,7 +325,7 @@ has errors, or warnings with --strict. Use in CI to fail builds on incomplete
 metadata.
 
 Errors: missing slug, title, contentType, body, meta.description,
-og.description; malformed slug, URLs, or twitterCardType; unknown keys.
+og.description; malformed slug or URLs; unknown keys.
 Warnings: missing excerpt or og.imageUrl; titles/descriptions over
 recommended lengths.`,
 		Example: `  quiver content check posts/

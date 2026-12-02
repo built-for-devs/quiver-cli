@@ -8,16 +8,16 @@ branding:
 inputs:
   args:
     description: >-
-      Arguments to pass to quiver, e.g. "content check posts/" or
-      "content push posts/". --json is added automatically.
+      Whitespace-separated arguments on one line, e.g. "content check posts/".
+      Shell quoting is not interpreted. --json is added automatically.
     required: true
   workspace:
     description: Quiver workspace slug (the subdomain of your Quiver URL).
     required: false
   token:
     description: >-
-      Quiver API token with the mcp scope. Pass it from a secret. Not needed
-      for offline commands like "content check".
+      Hosted Quiver API token with the mcp scope, or the self-hosted MCP bearer
+      secret. Pass it from a secret. Not needed for offline commands.
     required: false
   api-url:
     description: Override the MCP endpoint URL.
@@ -38,10 +38,9 @@ inputs:
     default: "true"
   commit-state:
     description: >-
-      After the command, commit files it modified (the quiver: blocks that
-      content push refreshes) back to the current branch. Keeps the repo's
-      conflict-detection base in sync with the server. Needs
-      "permissions: contents: write" and a checkout with credentials.
+      Commit and push tracked changes, including refreshed quiver: blocks,
+      even after a partial CLI failure. Use a clean checkout of a writable
+      branch with credentials and "permissions: contents: write".
     required: false
     default: "false"
   commit-message:
@@ -52,15 +51,15 @@ inputs:
 outputs:
   exit-code:
     description: >-
-      quiver's exit code (0 ok, 2 usage, 3 auth, 4 not found, 5 validation,
+      quiver's exit code (0 ok, 1 error, 2 usage, 3 auth, 4 not found, 5 validation,
       6 unavailable, 7 conflict). Also exported as QUIVER_EXIT_CODE for
       later steps.
     value: ${{ steps.run.outputs.exit-code }}
   json:
-    description: Path to a file with quiver's --json output.
+    description: Runner-local path to quiver's stdout file. May be empty on error.
     value: ${{ steps.run.outputs.json }}
   committed:
-    description: '"true" if commit-state pushed a commit.'
+    description: '"true" if commit-state pushed a commit, "false" if it found no changes.'
     value: ${{ steps.commit.outputs.committed }}
 
 runs:
