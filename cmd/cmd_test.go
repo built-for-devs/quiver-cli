@@ -169,6 +169,39 @@ func TestJSONOutput(t *testing.T) {
 	}
 }
 
+func TestAuthLoginStdin(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config")
+	t.Setenv(config.EnvConfig, path)
+	root := NewRoot()
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(&out)
+	root.SetIn(strings.NewReader("qvr_fixture"))
+	root.SetArgs([]string{"auth", "login", "--token", "-", "--no-verify"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Token != "qvr_fixture" {
+		t.Fatal("piped token was not saved")
+	}
+	if strings.Contains(out.String(), "qvr_fixture") {
+		t.Fatal("token was printed")
+	}
+}
+
+func TestUnauthorizedGuidance(t *testing.T) {
+	_, env := server(t, false)
+	env[config.EnvToken] = "invalid-self-hosted-secret"
+	_, stderr, code := run(t, env, "auth", "whoami")
+	if code != apperr.CodeAuth || !strings.Contains(stderr, config.EnvToken) || !strings.Contains(stderr, "for Quiver Hosted") {
+		t.Fatalf("code=%d stderr=%s", code, stderr)
+	}
+}
+
 func TestExitCodes(t *testing.T) {
 	_, env := server(t, false)
 	bad := map[string]string{config.EnvToken: "qvr_bad", config.EnvAPIURL: env[config.EnvAPIURL]}

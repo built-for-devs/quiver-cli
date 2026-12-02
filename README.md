@@ -31,7 +31,9 @@ Each command calls one tool that the Quiver MCP server exposes, so the CLI and t
    ./quiver --version
    ```
 
-   Or download the archive for your OS and architecture from [Releases](https://github.com/built-for-devs/quiver-cli/releases), extract it, and move `quiver` (Windows: `quiver.exe`) onto your `PATH`. Archives are published for macOS, Linux and Windows on amd64 and arm64, with `checksums.txt`.
+   Or download and extract the archive for your OS and architecture from [Releases](https://github.com/built-for-devs/quiver-cli/releases). Archives are published for macOS, Linux and Windows on amd64 and arm64, with `checksums.txt`.
+
+   After building or extracting, move `quiver` (`quiver.exe` on Windows) to a directory on your `PATH` to use the commands below as written. Otherwise, run them from the directory containing the binary and use `./quiver` (`.\quiver.exe` on Windows) instead of `quiver`. If you use `go install .` (or `make install`) from the source checkout, it installs `quiver-cli` (`quiver-cli.exe` on Windows); use that name or rename the binary to `quiver` (`quiver.exe`).
 
 2. **Create a token.** In Quiver, go to Settings → API tokens and create a token with the `mcp` scope.
 
@@ -44,7 +46,7 @@ Each command calls one tool that the Quiver MCP server exposes, so the CLI and t
    quiver context show
    ```
 
-   Replace `your-workspace` with the lowercase slug from your workspace URL. At the prompt, paste the token and press Enter. The paste is echoed on screen, so to keep the token off the screen, pipe it from your secret manager, or on macOS run `pbpaste | quiver auth login --token -` after copying the token. The token is stored in the config file. Do not share or commit that file.
+   Replace `your-workspace` with the lowercase slug from your workspace URL. At the prompt, paste the token and press Enter. The CLI does not echo the token in a terminal. You can also pipe it from your secret manager. The token is stored in the config file. Do not share or commit that file.
 
 `auth whoami` verifies the connection and shows the effective endpoint. `context show` is a read-only check of the workspace.
 
@@ -62,7 +64,7 @@ In CI, skip `auth login` and set `QUIVER_TOKEN` and `QUIVER_WORKSPACE` from your
 
 For a [self-hosted Quiver](https://github.com/built-for-devs/quiver#mcp-server), set `QUIVER_API_URL` to the full URL ending in `/api/mcp`, and set `QUIVER_TOKEN` to the server's `MCP_AUTH_SECRET`. No workspace slug is needed. Because `auth login` accepts only hosted tokens, use the environment variables for a self-hosted secret. Start with `quiver tools ls` to see which tools your server supports. Some dedicated commands need tools that only Quiver Hosted exposes.
 
-On a self-hosted `401 Unauthorized`, ignore the CLI's suggestion to run `quiver auth login`. Check that `QUIVER_API_URL` points to your deployment's `/api/mcp`, and that `QUIVER_TOKEN` matches its `MCP_AUTH_SECRET`.
+On a self-hosted `401 Unauthorized`, check that `QUIVER_API_URL` points to your deployment's `/api/mcp` and that `QUIVER_TOKEN` matches its `MCP_AUTH_SECRET`.
 
 ### Settings
 

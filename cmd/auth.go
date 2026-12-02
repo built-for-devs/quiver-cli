@@ -4,9 +4,14 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
+	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/built-for-devs/quiver-cli/internal/apperr"
 	"github.com/built-for-devs/quiver-cli/internal/client"
@@ -30,14 +35,21 @@ func newAuthLoginCmd() *cobra.Command {
 		Short: "Store an API token in the config file",
 		Long: `Store a qvr_ token (with the mcp scope) in ~/.quiver/config.
 
-Pass --token - to read the token from stdin and keep it out of shell history:
+Pass --token - to read the token from stdin and keep it out of shell history.
+When stdin is a terminal, the token is not echoed. You can also pipe it in:
   pbpaste | quiver auth login --token -
 
 In CI, skip login and set QUIVER_TOKEN instead.`,
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if token == "-" || (token == "" && !isTerminal(cmd.InOrStdin())) {
-				line, err := bufio.NewReader(cmd.InOrStdin()).ReadString('\n')
+			in := cmd.InOrStdin()
+			terminal := isTerminal(in)
+			if token == "-" || (token == "" && !terminal) {
+				prompt := cmd.ErrOrStderr()
+				if g.json {
+					prompt = io.Discard
+				}
+				line, err := readLoginToken(in, prompt, terminal)
 				if err != nil && line == "" {
 					return apperr.Usage("read token from stdin: %v", err)
 				}
@@ -87,6 +99,35 @@ In CI, skip login and set QUIVER_TOKEN instead.`,
 	cmd.Flags().StringVar(&token, "token", "", "qvr_ API token, or - to read from stdin")
 	cmd.Flags().BoolVar(&noVerify, "no-verify", false, "save without contacting the server")
 	return cmd
+}
+
+func readLoginToken(in io.Reader, prompt io.Writer, terminal bool) (string, error) {
+	if !terminal {
+		return bufio.NewReader(in).ReadString('\n')
+	}
+	fd := int(in.(*os.File).Fd())
+	state, err := term.GetState(fd)
+	if err != nil {
+		return "", err
+	}
+	signals := make(chan os.Signal, 1)
+	done := make(chan struct{})
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer close(done)
+	defer signal.Stop(signals)
+	go func() {
+		select {
+		case sig := <-signals:
+			_ = term.Restore(fd, state)
+			os.Exit(128 + int(sig.(syscall.Signal)))
+		case <-done:
+		}
+	}()
+
+	fmt.Fprint(prompt, "API token: ")
+	token, err := term.ReadPassword(fd)
+	fmt.Fprintln(prompt)
+	return string(token), err
 }
 
 func newAuthLogoutCmd() *cobra.Command {
