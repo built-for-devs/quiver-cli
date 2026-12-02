@@ -25,6 +25,19 @@ Run `make lint-actions` if you change a workflow. It runs actionlint on `.github
 
 Go tests do not need a Quiver account or token. MCP integration tests use local test servers.
 
+## Package layout
+
+```
+cmd/              commands, flags, guards, and the root command
+internal/client/  MCP client
+internal/config/  settings, precedence and the config file
+internal/content/ markdown content: frontmatter, checks, pull and push
+internal/apperr/  exit codes and typed errors
+internal/output/  human and JSON output
+action.yml        the composite GitHub Action
+examples/         a sample content repo workflow
+```
+
 ## Updating tool schemas
 
 Dedicated tool mappings live in [`cmd/commands.go`](cmd/commands.go) and the content field mapping lives in [`internal/content/doc.go`](internal/content/doc.go). To refresh the schema snapshot, build the CLI, [connect it to Quiver Hosted](README.md#quick-start), and use `jq` to generate and review a candidate before replacing the fixture:

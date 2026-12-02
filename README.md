@@ -39,6 +39,8 @@ go build -o quiver .
 
 On Windows, use `go build -o quiver.exe .` instead. Move the binary to a directory on your `PATH`, then run `quiver --version`. To run it directly from the current directory, use `./quiver` (PowerShell: `.\quiver.exe`).
 
+**Install with Go.** Run `go install github.com/built-for-devs/quiver-cli@latest`, or `make install` from a clone; either way the binary is named `quiver-cli`, not `quiver`.
+
 ## Quick start
 
 For [Quiver Hosted](https://quivergtm.dev), open your workspace and create a token with the `mcp` scope under **Settings → API tokens**. Replace `your-workspace` below with the lowercase subdomain of your workspace URL.
@@ -70,8 +72,8 @@ For a [self-hosted Quiver](https://github.com/built-for-devs/quiver#mcp-server),
 |---|---|---|---|
 | Workspace slug | `--workspace`, `-w` | `QUIVER_WORKSPACE` | `workspace` |
 | Full MCP endpoint | `--api-url` | `QUIVER_API_URL` | `api_url` |
-| Bearer credential | — | `QUIVER_TOKEN` | `token` (managed by `auth login` / `logout`) |
-| Config file path | — | `QUIVER_CONFIG` | — (defaults to `~/.quiver/config`) |
+| Bearer credential | none | `QUIVER_TOKEN` | none (the token comes from `quiver auth login` or `QUIVER_TOKEN`) |
+| Config file path | none | `QUIVER_CONFIG` | none (defaults to `~/.quiver/config`) |
 
 Each setting uses the first nonempty value from the flag, environment, or config file, in that order. If no API URL is set, the CLI derives `https://<workspace>.quivergtm.dev/api/mcp` from the workspace slug. An explicit URL takes priority over that derived URL, even if you pass `--workspace`.
 
@@ -169,7 +171,7 @@ quiver content push posts/
 
 ## GitHub Action
 
-Add the composite action to a job after checkout. It installs a checksum-verified binary on x64 or ARM64 Linux and macOS runners, adds `--json`, and summarizes results. Content checks and pushes can annotate individual files. Self-hosted runners need Bash, `gh`, `jq`, `shasum`, and `tar` for release installs and reporting.
+Add the composite action to a job after checkout. On x64 or ARM64 Linux and macOS runners, it installs a checksum-verified release binary unless `version: source` is set, which builds from source. It adds `--json` and summarizes results. Content checks and pushes can annotate individual files. Self-hosted runners need Bash, `gh`, `jq`, `shasum`, and `tar` for release installs and reporting.
 
 For an offline check on a pull request:
 
